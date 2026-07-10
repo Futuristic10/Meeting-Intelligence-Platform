@@ -1,0 +1,74 @@
+import type { ApiResponse } from '@/types';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+class ApiClient {
+  private baseUrl: string;
+
+  constructor(baseUrl: string = API_BASE) {
+    this.baseUrl = baseUrl;
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+    try {
+      const url = `${this.baseUrl}${endpoint}`;
+      const response = await fetch(url, {
+        headers: { 'Content-Type': 'application/json', ...options.headers as Record<string, string> },
+        ...options,
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ detail: 'Unknown error' }));
+        return { data: null, error: error.detail || 'Request failed', status: response.status };
+      }
+      const data = await response.json();
+      return { data, error: null, status: response.status };
+    } catch (err) {
+      return { data: null, error: err instanceof Error ? err.message : 'Network error', status: 0 };
+    }
+  }
+
+  async get<T>(endpoint: string) { return this.request<T>(endpoint); }
+  async post<T>(endpoint: string, body?: unknown) {
+    return this.request<T>(endpoint, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+  }
+  async put<T>(endpoint: string, body?: unknown) {
+    return this.request<T>(endpoint, { method: 'PUT', body: body ? JSON.stringify(body) : undefined });
+  }
+  async patch<T>(endpoint: string, body?: unknown) {
+    return this.request<T>(endpoint, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined });
+  }
+  async delete<T>(endpoint: string) { return this.request<T>(endpoint, { method: 'DELETE' }); }
+
+  // Special method for file uploads (no Content-Type header — let browser set multipart boundary)
+  async upload<T>(endpoint: string, formData: FormData): Promise<ApiResponse<T>> {
+    try {
+      const url = `${this.baseUrl}${endpoint}`;
+      const response = await fetch(url, { method: 'POST', body: formData });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
+        return { data: null, error: error.detail || 'Upload failed', status: response.status };
+      }
+      const data = await response.json();
+      return { data, error: null, status: response.status };
+    } catch (err) {
+      return { data: null, error: err instanceof Error ? err.message : 'Network error', status: 0 };
+    }
+  }
+
+  // Special method for downloading files (returns Blob)
+  async download(endpoint: string): Promise<{ blob: Blob | null; error: string | null }> {
+    try {
+      const url = `${this.baseUrl}${endpoint}`;
+      const response = await fetch(url, { method: 'POST' });
+      if (!response.ok) {
+        return { blob: null, error: 'Download failed' };
+      }
+      const blob = await response.blob();
+      return { blob, error: null };
+    } catch (err) {
+      return { blob: null, error: err instanceof Error ? err.message : 'Network error' };
+    }
+  }
+}
+
+export const api = new ApiClient();
