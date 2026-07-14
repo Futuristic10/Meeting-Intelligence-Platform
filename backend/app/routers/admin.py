@@ -29,11 +29,11 @@ async def get_admin_stats(
     session: AsyncSession = Depends(get_session)
 ) -> Any:
     # Get total users
-    users_result = await session.execute(select(func.count(User.id)))
+    users_result = await session.execute(select(func.count(User.id)).where(User.deleted_at == None))
     total_users = users_result.scalar() or 0
     
     # Get active users
-    active_users_result = await session.execute(select(func.count(User.id)).where(User.is_active == True))
+    active_users_result = await session.execute(select(func.count(User.id)).where(User.is_active == True, User.deleted_at == None))
     active_users = active_users_result.scalar() or 0
     
     # Get total meetings
@@ -61,7 +61,7 @@ async def get_all_users(
     admin: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session)
 ) -> Any:
-    result = await session.execute(select(User))
+    result = await session.execute(select(User).where(User.deleted_at == None))
     users = result.scalars().all()
     # Mask password
     return [
@@ -107,7 +107,61 @@ async def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
         
+    from datetime import datetime, timezone
+    user.deleted_at = datetime.now(timezone.utc)
+    session.add(user)
+    await session.commit()
+    
+    return {"message": "User soft deleted"}
+
+@router.get("/users/deleted")
+async def get_deleted_users(
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_session)
+) -> Any:
+    result = await session.execute(select(User).where(User.deleted_at != None))
+    users = result.scalars().all()
+    return [
+        {
+            "id": u.id,
+            "email": u.email,
+            "is_admin": u.is_admin,
+            "is_active": u.is_active,
+            "created_at": u.created_at,
+            "deleted_at": u.deleted_at
+        } for u in users
+    ]
+
+@router.post("/users/{user_id}/restore")
+async def restore_user(
+    user_id: str,
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_session)
+) -> Any:
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    user.deleted_at = None
+    session.add(user)
+    await session.commit()
+    
+    return {"message": "User restored"}
+
+@router.delete("/users/{user_id}/hard")
+async def hard_delete_user(
+    user_id: str,
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_session)
+) -> Any:
+    if user_id == admin.id:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+        
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
     await session.delete(user)
     await session.commit()
     
-    return {"message": "User deleted"}
+    return {"message": "User permanently deleted"}

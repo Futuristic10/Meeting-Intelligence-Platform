@@ -127,11 +127,11 @@ export function UploadDialog() {
         <DialogHeader>
           <DialogTitle>Upload Meeting Recording</DialogTitle>
           <DialogDescription>
-            Upload your audio file. We'll transcribe and analyze it automatically.
+            Upload your audio file. We&apos;ll transcribe and analyze it automatically.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4">
+        <div className="mt-4 overflow-hidden w-full">
           <AnimatePresence mode="wait">
             {!file ? (
               <motion.div
@@ -139,7 +139,7 @@ export function UploadDialog() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className={`border-2 border-dashed rounded-xl p-8 transition-colors flex flex-col items-center justify-center text-center cursor-pointer ${
+                className={`w-full border-2 border-dashed rounded-xl p-8 transition-colors flex flex-col items-center justify-center text-center cursor-pointer ${
                   isDragging 
                     ? 'border-primary bg-primary/5' 
                     : 'border-muted-foreground/20 hover:border-primary/50 hover:bg-muted/50'
@@ -169,7 +169,7 @@ export function UploadDialog() {
                 key="preview"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-muted/50 border border-border rounded-xl p-4"
+                className="w-full bg-muted/50 border border-border rounded-xl p-4 overflow-hidden"
               >
                 <div className="flex items-start gap-4">
                   <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
@@ -217,23 +217,6 @@ export function UploadDialog() {
         </AnimatePresence>
 
         <div className="mt-4 flex flex-col gap-3">
-          {templates.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Apply Template (Optional)</label>
-              <select 
-                className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                disabled={isUploading}
-              >
-                <option value="">Standard Meeting Summary</option>
-                {templates.map(t => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
           <div className="mt-2 flex justify-end gap-2">
             <Button variant="outline" onClick={handleClose} disabled={isUploading}>
               Cancel

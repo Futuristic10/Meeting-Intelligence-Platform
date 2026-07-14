@@ -10,10 +10,7 @@ from app.models.summary import Summary
 from app.models.transcript import Transcript
 from app.models.action_item import ActionItem
 from app.services.meeting_service import create_meeting_with_audio, process_meeting_pipeline
-from app.core.dependencies import get_current_user
-from app.models.user import User
-
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, get_current_workspace
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -25,10 +22,10 @@ async def create_meeting(
     template_id: str | None = Form(None),
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_session),
-    current_user: User = Depends(get_current_user)
+    workspace_id: str = Depends(get_current_workspace)
 ):
     """Uploads an audio file and creates a meeting, then triggers the pipeline."""
-    meeting = await create_meeting_with_audio(session, title, description, file)
+    meeting = await create_meeting_with_audio(session, title, description, file, workspace_id)
     
     # Run pipeline in background
     background_tasks.add_task(process_meeting_pipeline, meeting.id, template_id)
@@ -40,13 +37,13 @@ async def list_meetings(
     skip: int = 0,
     limit: int = 20,
     session: AsyncSession = Depends(get_session),
-    current_user: User = Depends(get_current_user)
+    workspace_id: str = Depends(get_current_workspace)
 ):
-    statement = select(Meeting).order_by(Meeting.created_at.desc()).offset(skip).limit(limit)
+    statement = select(Meeting).where(Meeting.workspace_id == workspace_id).order_by(Meeting.created_at.desc()).offset(skip).limit(limit)
     result = await session.execute(statement)
     meetings = result.scalars().all()
     
-    count_statement = select(func.count(Meeting.id))
+    count_statement = select(func.count(Meeting.id)).where(Meeting.workspace_id == workspace_id)
     total = (await session.execute(count_statement)).scalar_one()
     
     return {"meetings": meetings, "total": total}
@@ -54,7 +51,8 @@ async def list_meetings(
 @router.get("/search")
 async def search_meetings(
     q: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    workspace_id: str = Depends(get_current_workspace)
 ):
     """Searches across transcript, summary, and action items."""
     if not q or len(q) < 2:
@@ -63,7 +61,7 @@ async def search_meetings(
     search_term = f"%{q}%"
     
     # We will fetch all meetings that match and group the results
-    stmt = select(Meeting).order_by(Meeting.created_at.desc())
+    stmt = select(Meeting).where(Meeting.workspace_id == workspace_id).order_by(Meeting.created_at.desc())
     meetings = (await session.execute(stmt)).scalars().all()
     
     results = []
@@ -112,11 +110,12 @@ async def search_meetings(
 @router.get("/{meeting_id}", response_model=dict)
 async def get_meeting_detail(
     meeting_id: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    workspace_id: str = Depends(get_current_workspace)
 ):
     """Returns the meeting and all its associated intelligence."""
     meeting = await session.get(Meeting, meeting_id)
-    if not meeting:
+    if not meeting or meeting.workspace_id != workspace_id:
         raise HTTPException(status_code=404, detail="Meeting not found")
         
     # Get relations manually since we don't have SQLModel relationships explicitly typed for eager load yet
@@ -163,10 +162,11 @@ import os
 @router.delete("/{meeting_id}")
 async def delete_meeting(
     meeting_id: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    workspace_id: str = Depends(get_current_workspace)
 ):
     meeting = await session.get(Meeting, meeting_id)
-    if not meeting:
+    if not meeting or meeting.workspace_id != workspace_id:
         raise HTTPException(status_code=404, detail="Meeting not found")
         
     # Delete audio file if it exists
@@ -201,10 +201,11 @@ class PolishRequest(BaseModel):
 async def polish_meeting_text(
     meeting_id: str,
     request: PolishRequest,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    workspace_id: str = Depends(get_current_workspace)
 ):
     meeting = await session.get(Meeting, meeting_id)
-    if not meeting:
+    if not meeting or meeting.workspace_id != workspace_id:
         raise HTTPException(status_code=404, detail="Meeting not found")
         
     rewritten_text = await polish_text(request.text, request.instruction)
@@ -221,10 +222,11 @@ import os
 @router.get("/{meeting_id}/export/docx")
 async def export_meeting_docx(
     meeting_id: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    workspace_id: str = Depends(get_current_workspace)
 ):
     meeting = await session.get(Meeting, meeting_id)
-    if not meeting:
+    if not meeting or meeting.workspace_id != workspace_id:
         raise HTTPException(status_code=404, detail="Meeting not found")
         
     result = await session.execute(select(Summary).where(Summary.meeting_id == meeting_id))

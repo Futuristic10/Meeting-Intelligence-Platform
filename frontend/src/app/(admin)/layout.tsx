@@ -35,9 +35,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navigation = [
     { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-    { name: 'User Management', href: '/admin/users', icon: Users },
-    { name: 'System Logs', href: '/admin/logs', icon: Activity },
-    { name: 'Settings', href: '/admin/settings', icon: Settings },
+    { name: 'Users', href: '/admin/users', icon: Users },
   ];
 
   return (

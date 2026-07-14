@@ -11,8 +11,15 @@ class ApiClient {
   }
 
   private getAuthHeaders(): Record<string, string> {
-    const token = useAuthStore.getState().token;
-    return token ? { Authorization: `Bearer ${token}` } : {};
+    const state = useAuthStore.getState();
+    const headers: Record<string, string> = {};
+    if (state.token) {
+      headers['Authorization'] = `Bearer ${state.token}`;
+    }
+    if (state.activeWorkspaceId) {
+      headers['X-Workspace-Id'] = state.activeWorkspaceId;
+    }
+    return headers;
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {

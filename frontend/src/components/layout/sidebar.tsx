@@ -97,11 +97,6 @@ export function Sidebar() {
                     {activeWorkspaceId === ws.id && <Check className="w-3.5 h-3.5 text-primary" />}
                   </DropdownMenuItem>
                 ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-muted-foreground">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Workspace
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -229,19 +224,17 @@ export function Sidebar() {
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuItem>
-                    <Settings className="w-4 h-4 mr-2 text-muted-foreground" />
-                    Account Settings
-                  </DropdownMenuItem>
-                  {user?.is_admin && (
-                    <DropdownMenuItem onClick={() => router.push('/admin')}>
-                      <ShieldCheck className="w-4 h-4 mr-2 text-primary" />
-                      Admin Panel
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
+                {user?.is_admin && (
+                  <>
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onClick={() => router.push('/admin')}>
+                        <ShieldCheck className="w-4 h-4 mr-2 text-primary" />
+                        Admin Panel
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 focus:bg-red-500/10">
                   <LogOut className="w-4 h-4 mr-2" />
                   Log out

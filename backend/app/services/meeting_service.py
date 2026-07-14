@@ -15,7 +15,7 @@ from app.services import transcription_service, ai_service
 
 settings = get_settings()
 
-async def create_meeting_with_audio(session: AsyncSession, title: str, description: str | None, file: UploadFile) -> Meeting:
+async def create_meeting_with_audio(session: AsyncSession, title: str, description: str | None, file: UploadFile, workspace_id: str) -> Meeting:
     # Validate size (simple check, normally done via middleware, but doing it here)
     file.file.seek(0, 2)
     file_size = file.file.tell()
@@ -28,7 +28,7 @@ async def create_meeting_with_audio(session: AsyncSession, title: str, descripti
     # Save file
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     file_ext = os.path.splitext(file.filename)[1] if file.filename else ".m4a"
-    meeting = Meeting(title=title, description=description, status="uploading")
+    meeting = Meeting(title=title, description=description, status="uploading", workspace_id=workspace_id)
     session.add(meeting)
     await session.commit()
     await session.refresh(meeting)

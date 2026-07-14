@@ -35,19 +35,19 @@ export function ExportDropdown({ meetingId }: { meetingId: string }) {
     toast.success('Summary copied to clipboard');
   };
 
-  const handlePrepareEmail = async () => {
+  const handleCopyMoM = async () => {
     if (!currentMeeting || !currentEditorContent) {
-      toast.error('No content to email');
+      toast.error('No content to copy');
       return;
     }
     
     try {
-      const emailHtml = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto;">
+      const momHtml = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px;">
           <h2 style="color: #4f46e5; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">Minutes of Meeting: ${currentMeeting.title}</h2>
           <p>Hi team,</p>
           <p>Please find the minutes and key takeaways from our recent meeting below.</p>
-          <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb;">
+          <div style="margin-top: 20px; background-color: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb;">
             ${currentEditorContent}
           </div>
           <p>Best regards,</p>
@@ -59,35 +59,33 @@ export function ExportDropdown({ meetingId }: { meetingId: string }) {
       tempDiv.innerHTML = currentEditorContent;
       const plainText = tempDiv.textContent || tempDiv.innerText || "";
       
-      const emailPlain = `Minutes of Meeting: ${currentMeeting.title}\n\nHi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${plainText}\n---\n\nBest regards,\nMeeting Intelligence Platform`;
+      const momPlain = `Minutes of Meeting: ${currentMeeting.title}\n\nHi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${plainText}\n---\n\nBest regards,\nMeeting Intelligence Platform`;
       
-      const blobHtml = new Blob([emailHtml], { type: "text/html" });
-      const blobText = new Blob([emailPlain], { type: "text/plain" });
+      const blobHtml = new Blob([momHtml], { type: "text/html" });
+      const blobText = new Blob([momPlain], { type: "text/plain" });
       
       const data = [new ClipboardItem({ "text/html": blobHtml, "text/plain": blobText })];
       await navigator.clipboard.write(data);
       
-      toast.success('Email-ready MoM copied! Paste directly into Gmail/Outlook.', {
+      toast.success('Email-Ready MoM copied! Paste directly into Gmail/Outlook.', {
         duration: 5000,
       });
     } catch (err) {
       console.error('Clipboard copy failed:', err);
-      const fallbackDiv = document.createElement("div");
-      fallbackDiv.innerHTML = currentEditorContent;
-      const fallbackText = fallbackDiv.textContent || fallbackDiv.innerText || "";
-      
-      const subject = encodeURIComponent(`Minutes of Meeting: ${currentMeeting.title}`);
-      const body = encodeURIComponent(`Hi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${fallbackText}\n---\n\nBest regards`);
-      window.location.href = `mailto:?subject=${subject}&body=${body}`;
-      toast.info('Opened default email client (Plain text only)');
+      // Fallback
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = currentEditorContent;
+      const plainText = tempDiv.textContent || tempDiv.innerText || "";
+      navigator.clipboard.writeText(`Minutes of Meeting: ${currentMeeting.title}\n\nHi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${plainText}\n---\n\nBest regards`);
+      toast.success('Plain text MoM copied to clipboard');
     }
   };
 
   return (
     <div className="flex items-center gap-2">
-      <Button onClick={handlePrepareEmail} size="sm" className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-all hover:shadow-lg">
-        <Mail className="w-4 h-4" />
-        Copy Email Format
+      <Button onClick={handleCopyMoM} size="sm" className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-all hover:shadow-lg">
+        <FileText className="w-4 h-4" />
+        Copy MoM Format
       </Button>
 
       <DropdownMenu>

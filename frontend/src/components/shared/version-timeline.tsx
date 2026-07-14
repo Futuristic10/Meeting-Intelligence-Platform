@@ -28,20 +28,25 @@ export function VersionTimeline({ meetingId, entityType, hideHeader }: VersionTi
   const [isRestoring, setIsRestoring] = useState<string | null>(null);
   const { currentSummary, setCurrentSummary } = useMeetingStore();
 
-  const fetchVersions = async () => {
-    const { data } = await api.get<{ versions: Version[] }>(`/api/versions/meeting/${meetingId}/${entityType}`);
-    if (data) {
-      setVersions(data.versions);
-    }
-    setIsLoading(false);
-  };
-
   useEffect(() => {
-    if (meetingId) {
-      fetchVersions();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meetingId, currentSummary]); // Refetch if summary gets updated
+    if (!meetingId) return;
+    let mounted = true;
+    
+    const loadData = async () => {
+      try {
+        const { data } = await api.get<{ versions: Version[] }>(`/api/versions/meeting/${meetingId}/${entityType}`);
+        if (mounted && data) {
+          setVersions(data.versions);
+        }
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    };
+    
+    loadData();
+    
+    return () => { mounted = false; };
+  }, [meetingId, entityType, currentSummary]);
 
   const handleRestore = async (versionId: string) => {
     setIsRestoring(versionId);
@@ -56,7 +61,12 @@ export function VersionTimeline({ meetingId, entityType, hideHeader }: VersionTi
       if (summaryRes.data) {
         setCurrentSummary(summaryRes.data.summary);
       }
-      fetchVersions(); // Refresh history list
+      
+      // Refresh versions manually
+      const versionsRes = await api.get<{ versions: Version[] }>(`/api/versions/meeting/${meetingId}/${entityType}`);
+      if (versionsRes.data) {
+        setVersions(versionsRes.data.versions);
+      }
     }
     setIsRestoring(null);
   };
