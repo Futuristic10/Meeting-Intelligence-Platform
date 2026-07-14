@@ -1,4 +1,5 @@
 import type { ApiResponse } from '@/types';
+import { useAuthStore } from '@/stores/auth-store';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -9,11 +10,20 @@ class ApiClient {
     this.baseUrl = baseUrl;
   }
 
+  private getAuthHeaders(): Record<string, string> {
+    const token = useAuthStore.getState().token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
     try {
       const url = `${this.baseUrl}${endpoint}`;
       const response = await fetch(url, {
-        headers: { 'Content-Type': 'application/json', ...options.headers as Record<string, string> },
+        headers: { 
+          'Content-Type': 'application/json', 
+          ...this.getAuthHeaders(),
+          ...(options.headers as Record<string, string>)
+        },
         ...options,
       });
       if (!response.ok) {
@@ -39,11 +49,17 @@ class ApiClient {
   }
   async delete<T>(endpoint: string) { return this.request<T>(endpoint, { method: 'DELETE' }); }
 
-  // Special method for file uploads (no Content-Type header — let browser set multipart boundary)
+  // Special method for file uploads
   async upload<T>(endpoint: string, formData: FormData): Promise<ApiResponse<T>> {
     try {
       const url = `${this.baseUrl}${endpoint}`;
-      const response = await fetch(url, { method: 'POST', body: formData });
+      const response = await fetch(url, { 
+        method: 'POST', 
+        body: formData,
+        headers: {
+          ...this.getAuthHeaders()
+        }
+      });
       if (!response.ok) {
         const error = await response.json().catch(() => ({ detail: 'Upload failed' }));
         return { data: null, error: error.detail || 'Upload failed', status: response.status };
@@ -55,11 +71,16 @@ class ApiClient {
     }
   }
 
-  // Special method for downloading files (returns Blob)
+  // Special method for downloading files
   async download(endpoint: string): Promise<{ blob: Blob | null; error: string | null }> {
     try {
       const url = `${this.baseUrl}${endpoint}`;
-      const response = await fetch(url, { method: 'POST' });
+      const response = await fetch(url, { 
+        method: 'POST',
+        headers: {
+          ...this.getAuthHeaders()
+        }
+      });
       if (!response.ok) {
         return { blob: null, error: 'Download failed' };
       }

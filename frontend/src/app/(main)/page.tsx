@@ -31,6 +31,13 @@ export default function DashboardPage() {
 
   const readyMeetings = meetings.filter((m) => m.status === 'ready').length;
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
   const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.preventDefault(); // prevent navigation
     if (!confirm('Are you sure you want to delete this meeting?')) return;
@@ -48,6 +55,12 @@ export default function DashboardPage() {
     <div className="p-6 lg:p-8 max-w-7xl mx-auto h-full flex flex-col">
       <motion.div initial="hidden" animate="show" variants={container} className="flex-1 flex flex-col">
         
+        {/* Greeting */}
+        <motion.div variants={item} className="mb-6 shrink-0">
+          <h1 className="text-2xl font-bold tracking-tight">{getGreeting()} 👋</h1>
+          <p className="text-muted-foreground text-sm mt-1">Here&apos;s what&apos;s happening with your meetings.</p>
+        </motion.div>
+
         {/* Header Stats */}
         <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 shrink-0">
           <Card className="surface-elevated">

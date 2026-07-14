@@ -8,7 +8,9 @@ from app.db.engine import get_session
 from app.models.template import MomTemplate
 from app.schemas.template import TemplateCreate, TemplateUpdate, TemplateRead
 
-router = APIRouter()
+from app.core.dependencies import get_current_user
+
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 @router.post("", response_model=TemplateRead)
 async def create_template(

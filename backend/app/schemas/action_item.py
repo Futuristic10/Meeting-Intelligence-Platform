@@ -12,6 +12,7 @@ class ActionItemCreate(BaseModel):
     owner: str | None = None
     deadline: str | None = None
     confidence_score: float | None = None
+    review_status: str | None = None
     status: str = "pending"
 
 
@@ -22,6 +23,7 @@ class ActionItemUpdate(BaseModel):
     owner: str | None = None
     deadline: str | None = None
     confidence_score: float | None = None
+    review_status: str | None = None
     status: str | None = None
 
 
@@ -36,6 +38,7 @@ class ActionItemRead(BaseModel):
     owner: str | None = None
     deadline: str | None = None
     confidence_score: float | None = None
+    review_status: str | None = None
     status: str
     created_at: datetime
     updated_at: datetime

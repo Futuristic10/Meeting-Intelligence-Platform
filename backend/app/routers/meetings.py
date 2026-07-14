@@ -10,8 +10,12 @@ from app.models.summary import Summary
 from app.models.transcript import Transcript
 from app.models.action_item import ActionItem
 from app.services.meeting_service import create_meeting_with_audio, process_meeting_pipeline
+from app.core.dependencies import get_current_user
+from app.models.user import User
 
-router = APIRouter()
+from app.core.dependencies import get_current_user
+
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 @router.post("", response_model=MeetingRead)
 async def create_meeting(
@@ -20,13 +24,14 @@ async def create_meeting(
     description: str | None = Form(None),
     template_id: str | None = Form(None),
     file: UploadFile = File(...),
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user)
 ):
     """Uploads an audio file and creates a meeting, then triggers the pipeline."""
     meeting = await create_meeting_with_audio(session, title, description, file)
     
     # Run pipeline in background
-    background_tasks.add_task(process_meeting_pipeline, session, meeting.id, template_id)
+    background_tasks.add_task(process_meeting_pipeline, meeting.id, template_id)
     
     return meeting
 
@@ -34,7 +39,8 @@ async def create_meeting(
 async def list_meetings(
     skip: int = 0,
     limit: int = 20,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user)
 ):
     statement = select(Meeting).order_by(Meeting.created_at.desc()).offset(skip).limit(limit)
     result = await session.execute(statement)
@@ -44,6 +50,64 @@ async def list_meetings(
     total = (await session.execute(count_statement)).scalar_one()
     
     return {"meetings": meetings, "total": total}
+
+@router.get("/search")
+async def search_meetings(
+    q: str,
+    session: AsyncSession = Depends(get_session)
+):
+    """Searches across transcript, summary, and action items."""
+    if not q or len(q) < 2:
+        return {"results": []}
+        
+    search_term = f"%{q}%"
+    
+    # We will fetch all meetings that match and group the results
+    stmt = select(Meeting).order_by(Meeting.created_at.desc())
+    meetings = (await session.execute(stmt)).scalars().all()
+    
+    results = []
+    
+    for meeting in meetings:
+        matches = []
+        
+        # Search transcript
+        ts_stmt = select(Transcript).where(Transcript.meeting_id == meeting.id, Transcript.full_text.ilike(search_term))
+        transcript = (await session.execute(ts_stmt)).scalar_one_or_none()
+        if transcript:
+            # Find a rough snippet around the match
+            idx = transcript.full_text.lower().find(q.lower())
+            if idx != -1:
+                start = max(0, idx - 40)
+                end = min(len(transcript.full_text), idx + len(q) + 40)
+                snippet = "..." + transcript.full_text[start:end] + "..."
+                matches.append({"type": "transcript", "snippet": snippet})
+                
+        # Search summary
+        sum_stmt = select(Summary).where(
+            Summary.meeting_id == meeting.id, 
+            (Summary.executive_summary.ilike(search_term)) | 
+            (Summary.meeting_purpose.ilike(search_term)) |
+            (Summary.key_decisions.ilike(search_term))
+        )
+        summary = (await session.execute(sum_stmt)).scalar_one_or_none()
+        if summary:
+            matches.append({"type": "summary", "snippet": "Match found in meeting summary or decisions."})
+            
+        # Search action items
+        ai_stmt = select(ActionItem).where(ActionItem.meeting_id == meeting.id, ActionItem.task.ilike(search_term))
+        action_items = (await session.execute(ai_stmt)).scalars().all()
+        for ai in action_items:
+            matches.append({"type": "action_item", "snippet": ai.task, "item_id": ai.id})
+            
+        if matches:
+            results.append({
+                "meeting_id": meeting.id,
+                "meeting_title": meeting.title,
+                "matches": matches
+            })
+            
+    return {"results": results}
 
 @router.get("/{meeting_id}", response_model=dict)
 async def get_meeting_detail(
@@ -69,7 +133,7 @@ async def get_meeting_detail(
     summary_dict = None
     if summary:
         summary_dict = summary.model_dump()
-        for field in ["key_decisions", "risks", "open_questions", "ai_clarification_questions", "meeting_memory", "timeline_entries"]:
+        for field in ["key_decisions", "risks", "open_questions", "ai_clarification_questions", "meeting_memory", "timeline_entries", "decision_register", "open_issues", "suggested_next_steps"]:
             val = getattr(summary, field)
             if val:
                 try:

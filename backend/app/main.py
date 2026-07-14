@@ -40,11 +40,13 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 # Routers (will be added as they are implemented)
 # ---------------------------------------------------------------------------
-from app.routers import meetings, summaries, versions, templates
+from app.routers import auth, meetings, summaries, versions, templates, action_items, admin
+app.include_router(auth.router, prefix="/api", tags=["Auth"])
+app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(meetings.router, prefix="/api/meetings", tags=["Meetings"])
 # app.include_router(transcripts.router, prefix="/api/transcripts", tags=["Transcripts"])
 app.include_router(summaries.router, prefix="/api/summaries", tags=["Summaries"])
-# app.include_router(action_items.router, prefix="/api/action-items", tags=["Action Items"])
+app.include_router(action_items.router, prefix="/api/action-items", tags=["Action Items"])
 app.include_router(versions.router, prefix="/api/versions", tags=["Versions"])
 app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
 

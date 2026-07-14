@@ -15,6 +15,7 @@ class ActionItem(SQLModel, table=True):
     owner: str | None = None
     deadline: str | None = None
     confidence_score: float | None = None
+    review_status: str | None = None  # verified, needs_review, missing_info
     status: str = Field(default="pending")  # pending, in_progress, completed
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

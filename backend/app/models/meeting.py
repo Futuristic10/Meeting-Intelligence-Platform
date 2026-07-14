@@ -15,5 +15,6 @@ class Meeting(SQLModel, table=True):
     audio_file_path: str | None = None
     duration_seconds: float | None = None
     status: str = Field(default="uploading")  # uploading, transcribing, analyzing, ready, error
+    workspace_id: str | None = Field(default=None, foreign_key="workspace.id", index=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

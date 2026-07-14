@@ -7,6 +7,7 @@ export interface ActionItem {
   owner: string | null;
   deadline: string | null;
   confidence_score: number | null;
+  review_status: string | null;
   status: ActionItemStatus;
   created_at: string;
   updated_at: string;

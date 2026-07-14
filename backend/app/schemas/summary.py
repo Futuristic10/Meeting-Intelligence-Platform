@@ -46,6 +46,10 @@ class SummaryRead(BaseModel):
     meeting_memory: MeetingMemory | None = None
     timeline_entries: list[TimelineEntry] | None = None
     raw_editor_content: str | None = None
+    decision_register: list[dict] | None = None
+    open_issues: list[dict] | None = None
+    suggested_next_steps: list[str] | None = None
+    mom_content: str | None = None
     created_at: datetime
 
 
@@ -58,3 +62,7 @@ class SummaryUpdate(BaseModel):
     risks: list[str] | None = None
     open_questions: list[str] | None = None
     raw_editor_content: str | None = None
+    decision_register: list[dict] | None = None
+    open_issues: list[dict] | None = None
+    suggested_next_steps: list[str] | None = None
+    mom_content: str | None = None

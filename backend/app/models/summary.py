@@ -19,5 +19,9 @@ class Summary(SQLModel, table=True):
     ai_clarification_questions: str | None = None  # JSON string
     meeting_memory: str | None = None  # JSON string
     timeline_entries: str | None = None  # JSON string
-    raw_editor_content: str | None = None  # TipTap JSON
+    decision_register: str | None = None  # JSON string
+    open_issues: str | None = None  # JSON string
+    suggested_next_steps: str | None = None  # JSON string
+    raw_editor_content: str | None = None  # HTML string for TipTap
+    mom_content: str | None = None  # HTML string for Official MoM
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

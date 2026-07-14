@@ -35,27 +35,59 @@ export function ExportDropdown({ meetingId }: { meetingId: string }) {
     toast.success('Summary copied to clipboard');
   };
 
-  const handlePrepareEmail = () => {
+  const handlePrepareEmail = async () => {
     if (!currentMeeting || !currentEditorContent) {
       toast.error('No content to email');
       return;
     }
     
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = currentEditorContent;
-    const plainText = tempDiv.textContent || tempDiv.innerText || "";
-    
-    const subject = encodeURIComponent(`Minutes of Meeting: ${currentMeeting.title}`);
-    const body = encodeURIComponent(`Hi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${plainText}\n---\n\nBest regards`);
-    
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    try {
+      const emailHtml = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto;">
+          <h2 style="color: #4f46e5; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">Minutes of Meeting: ${currentMeeting.title}</h2>
+          <p>Hi team,</p>
+          <p>Please find the minutes and key takeaways from our recent meeting below.</p>
+          <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb;">
+            ${currentEditorContent}
+          </div>
+          <p>Best regards,</p>
+          <p><strong>Meeting Intelligence Platform</strong></p>
+        </div>
+      `;
+      
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = currentEditorContent;
+      const plainText = tempDiv.textContent || tempDiv.innerText || "";
+      
+      const emailPlain = `Minutes of Meeting: ${currentMeeting.title}\n\nHi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${plainText}\n---\n\nBest regards,\nMeeting Intelligence Platform`;
+      
+      const blobHtml = new Blob([emailHtml], { type: "text/html" });
+      const blobText = new Blob([emailPlain], { type: "text/plain" });
+      
+      const data = [new ClipboardItem({ "text/html": blobHtml, "text/plain": blobText })];
+      await navigator.clipboard.write(data);
+      
+      toast.success('Email-ready MoM copied! Paste directly into Gmail/Outlook.', {
+        duration: 5000,
+      });
+    } catch (err) {
+      console.error('Clipboard copy failed:', err);
+      const fallbackDiv = document.createElement("div");
+      fallbackDiv.innerHTML = currentEditorContent;
+      const fallbackText = fallbackDiv.textContent || fallbackDiv.innerText || "";
+      
+      const subject = encodeURIComponent(`Minutes of Meeting: ${currentMeeting.title}`);
+      const body = encodeURIComponent(`Hi team,\n\nPlease find the minutes of our recent meeting below.\n\n---\n${fallbackText}\n---\n\nBest regards`);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+      toast.info('Opened default email client (Plain text only)');
+    }
   };
 
   return (
     <div className="flex items-center gap-2">
-      <Button onClick={handlePrepareEmail} size="sm" className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">
+      <Button onClick={handlePrepareEmail} size="sm" className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-all hover:shadow-lg">
         <Mail className="w-4 h-4" />
-        Email MoM
+        Copy Email Format
       </Button>
 
       <DropdownMenu>

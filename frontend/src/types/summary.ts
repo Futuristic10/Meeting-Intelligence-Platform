@@ -28,6 +28,10 @@ export interface Summary {
   ai_clarification_questions: ClarificationQuestion[] | null;
   meeting_memory: MeetingMemory | null;
   timeline_entries: TimelineEntry[] | null;
+  decision_register: any[] | null;
+  open_issues: any[] | null;
+  suggested_next_steps: string[] | null;
   raw_editor_content: string | null;
+  mom_content: string | null;
   created_at: string;
 }

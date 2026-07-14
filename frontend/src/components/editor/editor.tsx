@@ -3,8 +3,13 @@
 import { useEditor, EditorContent, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
+import Underline from '@tiptap/extension-underline';
+import Highlight from '@tiptap/extension-highlight';
+import Link from '@tiptap/extension-link';
+import TextAlign from '@tiptap/extension-text-align';
 import { Toolbar } from './toolbar';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
@@ -20,6 +25,10 @@ interface EditorProps {
 }
 
 export function Editor({ initialContent = '', onChange, editable = true, className, meetingId }: EditorProps) {
+  const searchParams = useSearchParams();
+  const search = searchParams?.get('search');
+  const type = searchParams?.get('type');
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -31,12 +40,23 @@ export function Editor({ initialContent = '', onChange, editable = true, classNa
         placeholder: 'Start typing here or use AI commands...',
         emptyEditorClass: 'is-editor-empty',
       }),
+      Underline,
+      Highlight.configure({
+        multicolor: false,
+      }),
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: {
+          class: 'text-primary underline cursor-pointer',
+        },
+      }),
+      TextAlign.configure({
+        types: ['heading', 'paragraph'],
+      }),
     ],
     content: initialContent,
     editable,
     onUpdate: ({ editor }) => {
-      // Use JSON for structural storage, or HTML for simple display
-      // We'll export HTML here since TipTap's StarterKit handles it easily
       if (onChange) onChange(editor.getHTML());
     },
     editorProps: {
@@ -44,7 +64,7 @@ export function Editor({ initialContent = '', onChange, editable = true, classNa
         class: 'prose prose-sm dark:prose-invert focus:outline-none min-h-[200px] max-w-none px-4 py-3',
       },
     },
-    immediatelyRender: false, // Prevents SSR hydration mismatch
+    immediatelyRender: false,
   });
 
   // Keep content in sync if it changes externally
@@ -58,6 +78,28 @@ export function Editor({ initialContent = '', onChange, editable = true, classNa
       }
     }
   }, [editor, initialContent]);
+
+  // Handle Search Result Scrolling
+  useEffect(() => {
+    if (editor && type === 'summary' && search) {
+      setTimeout(() => {
+        const textContent = editor.state.doc.textContent.toLowerCase();
+        if (textContent.includes(search.toLowerCase())) {
+          editor.view.dom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          
+          // Best-effort native text selection if available
+          try {
+            if ((window as any).find) {
+              window.getSelection()?.removeAllRanges();
+              (window as any).find(search, false, false, true, false, true, false);
+            }
+          } catch (e) {
+            // Ignore if window.find fails
+          }
+        }
+      }, 500);
+    }
+  }, [editor, type, search]);
 
   const [isPolishing, setIsPolishing] = useState(false);
 

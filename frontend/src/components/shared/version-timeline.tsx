@@ -19,16 +19,16 @@ import { toast } from 'sonner';
 interface VersionTimelineProps {
   meetingId: string;
   entityType: 'summary' | 'action_items' | 'mom';
+  hideHeader?: boolean;
 }
 
-export function VersionTimeline({ meetingId, entityType }: VersionTimelineProps) {
+export function VersionTimeline({ meetingId, entityType, hideHeader }: VersionTimelineProps) {
   const [versions, setVersions] = useState<Version[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRestoring, setIsRestoring] = useState<string | null>(null);
   const { currentSummary, setCurrentSummary } = useMeetingStore();
 
   const fetchVersions = async () => {
-    setIsLoading(true);
     const { data } = await api.get<{ versions: Version[] }>(`/api/versions/meeting/${meetingId}/${entityType}`);
     if (data) {
       setVersions(data.versions);
@@ -76,10 +76,12 @@ export function VersionTimeline({ meetingId, entityType }: VersionTimelineProps)
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-border flex items-center gap-2 shrink-0">
-        <GitBranch className="w-4 h-4 text-primary" />
-        <h3 className="font-semibold text-sm">Version History</h3>
-      </div>
+      {!hideHeader && (
+        <div className="p-4 border-b border-border flex items-center gap-2 shrink-0">
+          <GitBranch className="w-4 h-4 text-primary" />
+          <h3 className="font-semibold text-sm">Version History</h3>
+        </div>
+      )}
       
       <ScrollArea className="flex-1 p-4">
         <div className="relative border-l border-border ml-3 space-y-6">
