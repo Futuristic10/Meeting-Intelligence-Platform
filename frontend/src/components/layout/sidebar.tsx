@@ -18,7 +18,8 @@ import {
   LogOut,
   Settings,
   Check,
-  ShieldCheck
+  ShieldCheck,
+  MoreHorizontal
 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -195,53 +196,47 @@ export function Sidebar() {
             )}
           </ScrollArea>
 
-          {/* User Footer Menu */}
-          <div className="p-3 border-t border-border mt-auto">
-            <DropdownMenu>
-              <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start gap-2 h-auto py-1.5 px-2 hover:bg-sidebar-accent")}>
-                  <Avatar className="h-7 w-7 rounded-md">
-                    <AvatarFallback className="bg-primary/10 text-primary text-xs rounded-md">
-                      {user?.email?.charAt(0).toUpperCase() || 'U'}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="flex flex-col flex-1 items-start overflow-hidden">
-                    <span className="text-sm font-medium truncate leading-none mb-1 block">
-                      {user?.email?.split('@')[0] || 'User'}
+          {/* User Footer Menu Restored */}
+          {user && (
+            <div className="p-3 mt-auto shrink-0 border-t border-border bg-sidebar/50">
+              <DropdownMenu>
+                <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost" }), "flex items-center gap-2 px-2 py-1.5 h-auto hover:bg-sidebar-accent w-full justify-start")}>
+                  <div className="relative">
+                    <Avatar className="h-8 w-8 rounded-full pointer-events-none">
+                      <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                        {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-green-500 border-2 border-background" />
+                  </div>
+                  <span className="flex flex-col flex-1 items-start text-left overflow-hidden">
+                    <span className="text-sm font-semibold truncate leading-none mb-1 block w-full">
+                      {user.name || 'User'}
                     </span>
-                    <span className="text-[10px] text-muted-foreground truncate leading-none w-full block">
-                      {user?.email || 'user@example.com'}
+                    <span className="text-[10px] text-muted-foreground truncate leading-none block w-full">
+                      {user.email}
                     </span>
                   </span>
-                  <ChevronsUpDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 ml-auto" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-[230px]" align="start" sideOffset={8}>
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user?.email?.split('@')[0] || 'User'}</p>
-                      <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
-                    </div>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                {user?.is_admin && (
-                  <>
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem onClick={() => router.push('/admin')}>
-                        <ShieldCheck className="w-4 h-4 mr-2 text-primary" />
-                        Admin Panel
+                  <MoreHorizontal className="w-4 h-4 text-muted-foreground shrink-0 ml-auto" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-[240px]" align="center" side="right" sideOffset={16}>
+                  {user.is_admin && (
+                    <>
+                      <DropdownMenuItem onClick={() => router.push('/admin/users')}>
+                        <ShieldCheck className="mr-2 w-4 h-4 text-primary" />
+                        <span>Admin Panel</span>
                       </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-                <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 focus:bg-red-500/10">
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500">
+                    <LogOut className="mr-2 w-4 h-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </motion.aside>
       )}
     </AnimatePresence>

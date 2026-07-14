@@ -219,9 +219,13 @@ from bs4 import BeautifulSoup
 import tempfile
 import os
 
-@router.get("/{meeting_id}/export/docx")
+class ExportRequest(BaseModel):
+    content: str
+
+@router.post("/{meeting_id}/export/docx")
 async def export_meeting_docx(
     meeting_id: str,
+    request: ExportRequest,
     session: AsyncSession = Depends(get_session),
     workspace_id: str = Depends(get_current_workspace)
 ):
@@ -229,17 +233,11 @@ async def export_meeting_docx(
     if not meeting or meeting.workspace_id != workspace_id:
         raise HTTPException(status_code=404, detail="Meeting not found")
         
-    result = await session.execute(select(Summary).where(Summary.meeting_id == meeting_id))
-    summary = result.scalar_one_or_none()
-    
-    if not summary or not summary.raw_editor_content:
-        raise HTTPException(status_code=400, detail="No summary available to export")
-        
     doc = Document()
     doc.add_heading(meeting.title, 0)
     
     # Very basic HTML to DOCX conversion for MVP
-    soup = BeautifulSoup(summary.raw_editor_content, "html.parser")
+    soup = BeautifulSoup(request.content, "html.parser")
     for element in soup.find_all(['h1', 'h2', 'h3', 'p', 'li']):
         if element.name == 'h1':
             doc.add_heading(element.text, level=1)
@@ -259,4 +257,52 @@ async def export_meeting_docx(
         temp_path, 
         media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         filename=f"{meeting.title}_MoM.docx"
+    )
+
+from xhtml2pdf import pisa
+
+@router.post("/{meeting_id}/export/pdf")
+async def export_meeting_pdf(
+    meeting_id: str,
+    request: ExportRequest,
+    session: AsyncSession = Depends(get_session),
+    workspace_id: str = Depends(get_current_workspace)
+):
+    meeting = await session.get(Meeting, meeting_id)
+    if not meeting or meeting.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+        
+    html_content = f"""
+    <html>
+    <head>
+        <style>
+            body {{ font-family: Helvetica, Arial, sans-serif; }}
+            h1 {{ color: #333366; }}
+            h2 {{ color: #666699; }}
+            p {{ line-height: 1.5; }}
+            li {{ margin-bottom: 5px; }}
+        </style>
+    </head>
+    <body>
+        <h1>{meeting.title} - Minutes of Meeting</h1>
+        {request.content}
+    </body>
+    </html>
+    """
+    
+    temp_path = os.path.join(tempfile.gettempdir(), f"{meeting.title}_MoM.pdf")
+    
+    with open(temp_path, "w+b") as result_file:
+        pisa_status = pisa.CreatePDF(
+            html_content,                
+            dest=result_file
+        )
+        
+    if pisa_status.err:
+        raise HTTPException(status_code=500, detail="PDF generation failed")
+    
+    return FileResponse(
+        temp_path, 
+        media_type='application/pdf',
+        filename=f"{meeting.title}_MoM.pdf"
     )

@@ -15,12 +15,14 @@ export function VersionHistorySheet({ meetingId }: VersionHistorySheetProps) {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2 bg-background/50 backdrop-blur-sm">
-          <GitBranch className="w-4 h-4 text-primary" />
-          <span className="hidden sm:inline">Version History</span>
-        </Button>
-      </SheetTrigger>
+      <SheetTrigger
+        render={
+          <Button variant="outline" size="sm" className="gap-2 bg-background/50 backdrop-blur-sm border-primary/20 hover:bg-primary/10 transition-all duration-300">
+            <GitBranch className="w-4 h-4 text-primary" />
+            <span className="hidden sm:inline">Version History</span>
+          </Button>
+        }
+      />
       <SheetContent side="right" className="w-[400px] sm:w-[540px] p-0 flex flex-col">
         <SheetHeader className="p-4 border-b border-border shrink-0">
           <SheetTitle className="flex items-center gap-2">

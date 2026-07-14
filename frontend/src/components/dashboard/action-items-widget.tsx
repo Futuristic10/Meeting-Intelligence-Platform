@@ -163,14 +163,14 @@ export function ActionItemsWidget({ meetingId }: { meetingId?: string }) {
                     <p className="text-sm font-medium leading-snug">
                       <HighlightText text={item.task} search={type === 'action_item' ? search : null} />
                     </p>
-                    <div className="flex items-center gap-3 mt-2 no-underline">
+                    <div className="flex items-center flex-wrap gap-3 mt-2 no-underline">
                       {item.owner && (
-                        <Badge variant="secondary" className="text-[10px] font-normal px-1.5 py-0 no-underline">
+                        <Badge variant="secondary" className="text-[10px] font-normal px-1.5 py-0 no-underline shrink-0">
                           {item.owner}
                         </Badge>
                       )}
                       {item.deadline && (
-                        <span className="text-[10px] flex items-center gap-1 no-underline">
+                        <span className="text-[10px] flex items-center gap-1 no-underline shrink-0">
                           <Clock className="w-3 h-3" />
                           {item.deadline}
                         </span>
@@ -178,10 +178,10 @@ export function ActionItemsWidget({ meetingId }: { meetingId?: string }) {
                       {item.review_status ? (
                         <Badge 
                           variant="outline" 
-                          className={`text-[10px] font-normal px-1.5 py-0 ml-auto capitalize no-underline ${
-                            item.review_status === 'verified' ? 'text-green-500 border-green-200 bg-green-50/50' : 
-                            item.review_status === 'needs_review' ? 'text-amber-500 border-amber-200 bg-amber-50/50' : 
-                            'text-red-500 border-red-200 bg-red-50/50'
+                          className={`text-[10px] font-normal px-1.5 py-0 ml-auto capitalize no-underline shrink-0 ${
+                            item.review_status === 'verified' ? 'text-green-600 border-green-200 bg-green-50/50 dark:text-green-400 dark:border-green-500/30 dark:bg-green-500/10' : 
+                            item.review_status === 'needs_review' ? 'text-amber-600 border-amber-200 bg-amber-50/50 dark:text-amber-400 dark:border-amber-500/30 dark:bg-amber-500/10' : 
+                            'text-red-600 border-red-200 bg-red-50/50 dark:text-red-400 dark:border-red-500/30 dark:bg-red-500/10'
                           }`}
                         >
                           {item.review_status.replace('_', ' ')}
@@ -189,10 +189,10 @@ export function ActionItemsWidget({ meetingId }: { meetingId?: string }) {
                       ) : item.confidence_score !== null && (
                         <Badge 
                           variant="outline" 
-                          className={`text-[10px] font-normal px-1.5 py-0 ml-auto no-underline ${
-                            item.confidence_score >= 0.90 ? 'text-green-500 border-green-200 bg-green-50/50' : 
-                            item.confidence_score >= 0.70 ? 'text-amber-500 border-amber-200 bg-amber-50/50' : 
-                            'text-red-500 border-red-200 bg-red-50/50'
+                          className={`text-[10px] font-normal px-1.5 py-0 ml-auto no-underline shrink-0 ${
+                            item.confidence_score >= 0.90 ? 'text-green-600 border-green-200 bg-green-50/50 dark:text-green-400 dark:border-green-500/30 dark:bg-green-500/10' : 
+                            item.confidence_score >= 0.70 ? 'text-amber-600 border-amber-200 bg-amber-50/50 dark:text-amber-400 dark:border-amber-500/30 dark:bg-amber-500/10' : 
+                            'text-red-600 border-red-200 bg-red-50/50 dark:text-red-400 dark:border-red-500/30 dark:bg-red-500/10'
                           }`}
                         >
                           {Math.round(item.confidence_score * 100)}% Confident

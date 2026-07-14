@@ -24,8 +24,12 @@ class Token(BaseModel):
 class UserResponse(BaseModel):
     id: str
     email: str
+    full_name: str | None
     is_admin: bool
     workspaces: list[Workspace]
+
+class ProfileUpdate(BaseModel):
+    full_name: str | None
 
 @router.post("/register", response_model=Token)
 async def register(user_in: UserCreate, session: AsyncSession = Depends(get_session)) -> Any:
@@ -64,7 +68,12 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     session: AsyncSession = Depends(get_session)
 ) -> Any:
-    result = await session.execute(select(User).where(User.email == form_data.username))
+    result = await session.execute(
+        select(User).where(
+            User.email == form_data.username,
+            User.deleted_at.is_(None)
+        )
+    )
     user = result.scalars().first()
     
     if not user or not verify_password(form_data.password, user.hashed_password):
@@ -88,6 +97,29 @@ async def get_me(
     return UserResponse(
         id=current_user.id,
         email=current_user.email,
+        full_name=current_user.full_name,
+        is_admin=current_user.is_admin,
+        workspaces=list(workspaces)
+    )
+
+@router.put("/me/profile", response_model=UserResponse)
+async def update_profile(
+    profile_in: ProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session)
+) -> Any:
+    current_user.full_name = profile_in.full_name
+    session.add(current_user)
+    await session.commit()
+    await session.refresh(current_user)
+    
+    result = await session.execute(select(Workspace).where(Workspace.owner_id == current_user.id))
+    workspaces = result.scalars().all()
+    
+    return UserResponse(
+        id=current_user.id,
+        email=current_user.email,
+        full_name=current_user.full_name,
         is_admin=current_user.is_admin,
         workspaces=list(workspaces)
     )

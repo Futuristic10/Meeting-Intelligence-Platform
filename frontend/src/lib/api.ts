@@ -79,15 +79,25 @@ class ApiClient {
   }
 
   // Special method for downloading files
-  async download(endpoint: string): Promise<{ blob: Blob | null; error: string | null }> {
+  async download(endpoint: string, method: string = 'POST', body?: unknown): Promise<{ blob: Blob | null; error: string | null }> {
     try {
       const url = `${this.baseUrl}${endpoint}`;
-      const response = await fetch(url, { 
-        method: 'POST',
+      const options: RequestInit = { 
+        method: method,
         headers: {
           ...this.getAuthHeaders()
         }
-      });
+      };
+      
+      if (body) {
+        options.body = JSON.stringify(body);
+        options.headers = {
+          ...options.headers,
+          'Content-Type': 'application/json'
+        };
+      }
+      
+      const response = await fetch(url, options);
       if (!response.ok) {
         return { blob: null, error: 'Download failed' };
       }
